@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Para ti 💙</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Poppins',sans-serif;
+}
+body{
+  background:black;
+  overflow:hidden;
+  color:white;
+  touch-action:manipulation;
+}
+
+/* ===== CANVAS ===== */
+canvas{
+  position:fixed;
+  inset:0;
+  z-index:0;
+}
+
+/* ===== CAPA OSCURA ===== */
+#velo{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  z-index:1;
+}
+
+/* ===== MENSAJES ===== */
+.mensaje{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-size:clamp(22px,5vw,55px);
+  padding:30px;
+  line-height:1.4;
+  opacity:0;
+  z-index:3;
+  text-shadow:0 0 25px rgba(255,255,255,.8);
+}
+
+/* ===== FINAL ===== */
+#final{
+  position:fixed;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:25px;
+  font-size:clamp(26px,6vw,70px);
+  text-align:center;
+  z-index:5;
+}
+
+#final span{
+  font-size:clamp(16px,3.5vw,30px);
+  opacity:.85;
+}
+
+/* ===== INICIO (iOS) ===== */
+#start{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:black;
+  font-size:clamp(22px,5vw,40px);
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="start">Toca para comenzar 💙</div>
+
+<canvas id="estrellas"></canvas>
+<canvas id="aurora"></canvas>
+<div id="velo"></div>
+
+<audio id="musica" loop playsinline>
+  <source src="data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA..." type="audio/mp3">
+</audio>
+
+<script>
+/* ===== RETINA CANVAS ===== */
+function setupCanvas(c){
+  const dpr=window.devicePixelRatio||1;
+  const rect=c.getBoundingClientRect();
+  c.width=rect.width*dpr;
+  c.height=rect.height*dpr;
+  const ctx=c.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+
+/* ================= ESTRELLAS ================= */
+const est=document.getElementById("estrellas");
+const ect=setupCanvas(est);
+
+let stars=[];
+function crearEstrellas(){
+  stars=[...Array(200)].map(()=>({
+    x:Math.random()*innerWidth,
+    y:Math.random()*innerHeight,
+    s:Math.random()*1.5+0.3
+  }));
+}
+crearEstrellas();
+
+function animStars(){
+  ect.clearRect(0,0,innerWidth,innerHeight);
+  ect.fillStyle="white";
+  stars.forEach(e=>{
+    e.y+=e.s*0.3;
+    if(e.y>innerHeight){e.y=0;e.x=Math.random()*innerWidth}
+    ect.fillRect(e.x,e.y,e.s,e.s);
+  });
+  requestAnimationFrame(animStars);
+}
+
+/* ================= AURORA ================= */
+const aur=document.getElementById("aurora");
+const act=setupCanvas(aur);
+
+function animAurora(){
+  act.clearRect(0,0,innerWidth,innerHeight);
+  const g=act.createLinearGradient(0,0,innerWidth,innerHeight);
+  g.addColorStop(0,"rgba(100,200,255,.25)");
+  g.addColorStop(.5,"rgba(160,140,255,.3)");
+  g.addColorStop(1,"rgba(80,120,255,.25)");
+  act.fillStyle=g;
+  act.fillRect(0,0,innerWidth,innerHeight);
+  requestAnimationFrame(animAurora);
+}
+
+/* ================= MENSAJES ================= */
+const mensajes=[
+  "Hey… 💙",
+  "Sabemos que no estás pasando por tu mejor momento",
+  "Y aunque ahora todo pese un poco más de lo normal…",
+  "Queremos que sepas algo importante",
+  "No estás sola",
+  "Tu tristeza no nos molesta",
+  "Tu silencio no nos incomoda",
+  "Y tus días grises también cuentan",
+  "Eres una persona muy valiosa",
+  "Incluso cuando no te sientes fuerte",
+  "Incluso cuando dudas de ti",
+  "Aquí estamos",
+  "Óscar y Alex",
+  "Pensando en ti",
+  "Queréndote mucho 💙"
+];
+
+function mostrarMensaje(txt,d){
+  return new Promise(r=>{
+    const m=document.createElement("div");
+    m.className="mensaje";
+    m.textContent=txt;
+    document.body.appendChild(m);
+    m.animate(
+      [{opacity:0},{opacity:1},{opacity:1},{opacity:0}],
+      {duration:d,easing:"ease-in-out"}
+    );
+    setTimeout(()=>{m.remove();r()},d);
+  });
+}
+
+/* ================= SECUENCIA ================= */
+async function iniciar(){
+  document.getElementById("start").remove();
+
+  const musica=document.getElementById("musica");
+  musica.volume=0.8;
+  musica.play().catch(()=>{});
+
+  animStars();
+  animAurora();
+
+  for(let msg of mensajes){
+    await mostrarMensaje(msg,3000);
+  }
+
+  const final=document.createElement("div");
+  final.id="final";
+  final.innerHTML=`
+    Te queremos mucho 💙
+    <span>Siempre que lo necesites, aquí estamos<br>— Óscar y Alex</span>
+  `;
+  document.body.appendChild(final);
+}
+
+/* ===== iOS necesita interacción ===== */
+document.getElementById("start").addEventListener("click", iniciar);
+document.getElementById("start").addEventListener("touchstart", iniciar, {once:true});
+
+/* ===== Resize ===== */
+addEventListener("resize",()=>{
+  setupCanvas(est);
+  setupCanvas(aur);
+  crearEstrellas();
+});
+</script>
+
+</body>
+</html>
